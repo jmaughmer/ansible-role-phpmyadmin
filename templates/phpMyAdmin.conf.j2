@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
 # Replaces the file shipped with the phpMyAdmin package.
 {% for path in phpmyadmin_url_paths %}
-Alias {{ path }} {{ __phpmyadmin_app_dir }}
+Alias {{ path | regex_replace('/+$', '') }} {{ __phpmyadmin_app_dir }}
 {% endfor %}
 
 <Directory {{ __phpmyadmin_app_dir }}/>
@@ -9,7 +9,11 @@ Alias {{ path }} {{ __phpmyadmin_app_dir }}
     Options None
     AllowOverride None
     <RequireAll>
+{% if phpmyadmin_allowed_networks | length > 0 %}
         Require ip {{ phpmyadmin_allowed_networks | join(' ') }}
+{% else %}
+        Require all denied
+{% endif %}
 {% if phpmyadmin_require_https | bool %}
         Require expr %{HTTPS} == 'on'
 {% endif %}

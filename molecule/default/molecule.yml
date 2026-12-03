@@ -18,7 +18,6 @@
 # Run on the lab's molecule control machine:
 #   /root/labnet/mlab test -s default              # parallel-safe, recommended
 #   molecule test                                  # pinned band
-#   LAB_TEMPLATE_EL9=template-alma8 molecule test  # exercise the EL8 box too
 role_name_check: 1
 
 dependency:
@@ -74,5 +73,6 @@ scenario:
     - prepare
     - converge
     - idempotence
+    - check
     - verify
     - destroy

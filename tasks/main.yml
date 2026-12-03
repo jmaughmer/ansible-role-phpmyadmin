@@ -19,7 +19,7 @@
   ansible.builtin.import_tasks: selinux.yml
   when:
     - phpmyadmin_selinux_manage | bool
-    - ansible_facts['selinux']['status'] | default('disabled') == 'enabled'
+    - (ansible_facts['selinux'] | default({}))['status'] | default('disabled') == 'enabled'
   tags: [phpmyadmin, phpmyadmin_security, phpmyadmin_selinux]
 
 - name: Configure fapolicyd
@@ -29,4 +29,4 @@
 
 - name: Apply configuration changes
   ansible.builtin.meta: flush_handlers
-  tags: [phpmyadmin]
+  tags: [phpmyadmin, phpmyadmin_config, phpmyadmin_security, phpmyadmin_fapolicyd]

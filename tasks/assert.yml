@@ -26,11 +26,41 @@
     that:
       - phpmyadmin_servers | length > 0
       - phpmyadmin_servers | selectattr('host', 'undefined') | list | length == 0
-    fail_msg: phpmyadmin_servers needs at least one entry, each with a host.
+      - phpmyadmin_servers | selectattr('host', 'defined') | selectattr('host', 'in', [none, '']) | list | length == 0
+    fail_msg: phpmyadmin_servers needs at least one entry, each with a non-empty host.
     quiet: true
 
-- name: Assert the blowfish secret length
+- name: Assert database CA inputs are mutually exclusive
   ansible.builtin.assert:
-    that: phpmyadmin_blowfish_secret | length in [0, 32]
-    fail_msg: phpmyadmin_blowfish_secret must be exactly 32 characters (or empty to generate one).
+    that: not (phpmyadmin_db_ca_content | length > 0 and phpmyadmin_db_ca_src | length > 0)
+    fail_msg: Set either phpmyadmin_db_ca_content or phpmyadmin_db_ca_src, not both.
     quiet: true
+
+- name: Assert phpMyAdmin security and Apache settings
+  ansible.builtin.assert:
+    that:
+      - phpmyadmin_blowfish_secret is string
+      - phpmyadmin_blowfish_secret | length in [0, 32]
+      - phpmyadmin_login_cookie_validity | int > 0
+      - phpmyadmin_send_error_reports in ['ask', 'always', 'never']
+      - phpmyadmin_url_paths | length > 0
+      - phpmyadmin_url_paths | reject('match', '^/') | list | length == 0
+      - phpmyadmin_allowed_networks | length > 0
+      - phpmyadmin_fapolicyd_trust_file | length > 0
+      - "'/' not in phpmyadmin_fapolicyd_trust_file"
+    fail_msg: >-
+      Check phpmyadmin_blowfish_secret (string, empty or 32 characters),
+      phpmyadmin_login_cookie_validity (> 0), phpmyadmin_send_error_reports
+      (ask, always or never), phpmyadmin_url_paths (non-empty, each starting
+      with /), phpmyadmin_allowed_networks (non-empty) and
+      phpmyadmin_fapolicyd_trust_file (non-empty, no /).
+    quiet: true
+
+- name: Assert phpmyadmin_extra_config contains only scalar values
+  ansible.builtin.assert:
+    that: item.value is none or item.value is boolean or item.value is number or item.value is string
+    fail_msg: "phpmyadmin_extra_config['{{ item.key }}'] must be a scalar (string, number, boolean, or null)."
+    quiet: true
+  loop: "{{ phpmyadmin_extra_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"

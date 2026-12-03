@@ -13,7 +13,7 @@ Features:
 
 ## Requirements
 
-- [ansible-role-apache](https://github.com/jmaughmer/ansible-role-apache) runs first in the same play with `apache_php_enabled: true`, which provides httpd, mod_ssl, TLS and PHP-FPM from AppStream. The role checks for them.
+- [ansible-role-apache](https://github.com/jmaughmer/ansible-role-apache) runs first in the same play with `apache_php_enabled: true` and `apache_php_packages: [php-mysqlnd]`, which provides httpd, mod_ssl, TLS and PHP-FPM from AppStream. The role checks for them.
 - A database server, typically from [ansible-role-mariadb](https://github.com/jmaughmer/ansible-role-mariadb). For a local server, set `mariadb_datadir_mode: "0751"` on that role (see below).
 - Ansible core 2.15 or newer, and the collections in `requirements.yml`.
 
@@ -130,7 +130,7 @@ Nothing in phpMyAdmin's setup changes under FIPS: TLS to the browser is Apache's
 
 See [`defaults/main.yml`](defaults/main.yml) for every variable with comments.
 
-Tags: `phpmyadmin_repo`, `phpmyadmin_install`, `phpmyadmin_config`, `phpmyadmin_security`, `phpmyadmin_selinux`, `phpmyadmin_fapolicyd`.
+Tags: `phpmyadmin`, `phpmyadmin_assert`, `phpmyadmin_repo`, `phpmyadmin_install`, `phpmyadmin_config`, `phpmyadmin_security`, `phpmyadmin_selinux`, `phpmyadmin_fapolicyd`.
 
 ## Testing
 
@@ -148,12 +148,11 @@ sibling checkouts the converge play includes; the driver's connection secrets an
 only in the control machine's own config files. Nothing lab-specific is in this repo beyond the
 fleet template names and the default VMID band (9250–9251); hosts, tokens and subnets never
 leave the control machine. The Test Lab project's `molecule-labnet/` directory documents the lab
-itself. `LAB_TEMPLATE_EL9`/`LAB_TEMPLATE_EL10` pick each box's template (`template-alma8`,
-`template-alma9` or `template-alma10`):
+itself. `LAB_TEMPLATE_EL9`/`LAB_TEMPLATE_EL10` pick each box's template (`template-alma9`
+or `template-alma10`):
 
 ```bash
 molecule test                                   # EL9 + EL10
-LAB_TEMPLATE_EL9=template-alma8 molecule test   # exercise the EL8 interpreter path too
 ```
 
 The VMIDs come from `LAB_VMID_0/1` and default to the pinned 9250–9251 band, so a plain
@@ -171,8 +170,8 @@ machine.
 
 Not covered by the scenario: testing the dependent roles from branches (the removed
 `PHPMYADMIN_DEPS_REF` machinery); fapolicyd enforcement (the scenario installs fapolicyd stopped,
-to exercise the trust file and rule, but never starts it); and FIPS mode, which needs a host with
-FIPS enabled.
+to exercise the trust file and rule, but never starts it); EL8, which the role does not support
+because EPEL 8 carries no phpMyAdmin package; and FIPS mode, which needs a host with FIPS enabled.
 
 ## License
 

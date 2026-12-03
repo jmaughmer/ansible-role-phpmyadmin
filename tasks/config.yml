@@ -1,10 +1,46 @@
 ---
-- name: Generate the blowfish secret
-  # 16 random bytes as 32 hex characters, the length phpMyAdmin expects.
-  ansible.builtin.shell: "umask 0277 && openssl rand -hex 16 > {{ __phpmyadmin_secret_file }}"
-  args:
-    creates: "{{ __phpmyadmin_secret_file }}"
+- name: Check for existing blowfish secret file
+  ansible.builtin.stat:
+    path: "{{ __phpmyadmin_secret_file }}"
+  register: __phpmyadmin_secret_stat
+  check_mode: false
   when: phpmyadmin_blowfish_secret | length == 0
+
+- name: Generate blowfish secret
+  # 24 random bytes base64-encoded = 32 printable ASCII chars (192 bits of entropy).
+  # Written to a variable, not redirected with >, so a failed run never leaves
+  # a permanent 0-byte file behind.
+  ansible.builtin.command: openssl rand -base64 24
+  register: __phpmyadmin_secret_gen
+  changed_when: true
+  no_log: true
+  when:
+    - phpmyadmin_blowfish_secret | length == 0
+    - not (__phpmyadmin_secret_stat.stat.exists | default(false)) or (__phpmyadmin_secret_stat.stat.size | default(0)) == 0
+
+- name: Persist generated blowfish secret
+  ansible.builtin.copy:
+    dest: "{{ __phpmyadmin_secret_file }}"
+    content: "{{ __phpmyadmin_secret_gen.stdout | trim }}\n"
+    owner: root
+    group: root
+    mode: "0400"
+  no_log: true
+  when:
+    - phpmyadmin_blowfish_secret | length == 0
+    - __phpmyadmin_secret_gen is defined
+    - __phpmyadmin_secret_gen.stdout is defined
+
+- name: Enforce permissions on existing blowfish secret file
+  ansible.builtin.file:
+    path: "{{ __phpmyadmin_secret_file }}"
+    owner: root
+    group: root
+    mode: "0400"
+  when:
+    - phpmyadmin_blowfish_secret | length == 0
+    - __phpmyadmin_secret_stat.stat.exists | default(false)
+    - (__phpmyadmin_secret_stat.stat.size | default(0)) > 0
 
 - name: Read the blowfish secret
   ansible.builtin.slurp:
@@ -12,7 +48,8 @@
   register: __phpmyadmin_secret_read
   when:
     - phpmyadmin_blowfish_secret | length == 0
-    - not ansible_check_mode
+    - __phpmyadmin_secret_stat.stat.exists | default(false)
+    - (__phpmyadmin_secret_stat.stat.size | default(0)) > 0
   no_log: true
 
 - name: Install the database CA certificate
@@ -33,9 +70,16 @@
     group: apache
     mode: "0640"
   vars:
+    # Prefer the secret set here, then one generated on this run, then the one
+    # read from the host; in check mode before the file exists, use a clearly
+    # marked 32-character placeholder so no empty secret is proposed.
     __phpmyadmin_secret: >-
       {{ phpmyadmin_blowfish_secret if phpmyadmin_blowfish_secret | length > 0
-         else (__phpmyadmin_secret_read.content | default('') | b64decode | trim) }}
+         else (__phpmyadmin_secret_gen.stdout | trim
+               if (__phpmyadmin_secret_gen is defined and __phpmyadmin_secret_gen.stdout is defined)
+               else (__phpmyadmin_secret_read.content | default('') | b64decode | trim
+                     if (__phpmyadmin_secret_read is defined and __phpmyadmin_secret_read.content is defined)
+                     else 'CHECK_MODE_PLACEHOLDER_32_BYTES!')) }}
   no_log: true
 
 - name: Write the Apache configuration for phpMyAdmin

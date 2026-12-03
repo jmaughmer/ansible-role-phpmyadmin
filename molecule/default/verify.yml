@@ -36,12 +36,39 @@
         loop_var: attempt
         label: "{{ attempt.jar }}"
 
-    - name: Setup and library directories are refused
+    - name: Internal directories are refused
       ansible.builtin.uri:
         url: "{{ base }}{{ item }}"
         validate_certs: false
         status_code: 403
-      loop: [setup/, libraries/, vendor/]
+      loop: [setup/, libraries/, templates/, vendor/, sql/, src/, tmp/]
+
+    - name: Stat config, blowfish secret and state directories
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/phpMyAdmin/config.inc.php
+        - /etc/phpMyAdmin/.blowfish_secret
+        - /var/lib/phpMyAdmin/temp
+        - /var/lib/phpMyAdmin/upload
+        - /var/lib/phpMyAdmin/save
+      register: pma_stats
+
+    - name: Assert permissions, ownership and SELinux types
+      ansible.builtin.assert:
+        that:
+          - pma_stats.results[0].stat.mode == '0640'
+          - pma_stats.results[0].stat.pw_name == 'root'
+          - pma_stats.results[0].stat.gr_name == 'apache'
+          - pma_stats.results[1].stat.mode == '0400'
+          - pma_stats.results[1].stat.pw_name == 'root'
+          - pma_stats.results[1].stat.gr_name == 'root'
+          - pma_stats.results[2].stat.selinux.type == 'httpd_sys_rw_content_t'
+          - pma_stats.results[3].stat.selinux.type == 'httpd_sys_rw_content_t'
+          - pma_stats.results[4].stat.selinux.type == 'httpd_sys_rw_content_t'
+        fail_msg: >-
+          config.inc.php must be 0640 root:apache, .blowfish_secret 0400 root:root, and
+          temp/upload/save must be labelled httpd_sys_rw_content_t.
 
     - name: Read the fapolicyd files
       ansible.builtin.slurp:

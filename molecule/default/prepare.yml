@@ -2,9 +2,8 @@
 # Runs once, after the VMs are created:
 #   - play 1 gets the boxes ansible-ready: the lab templates self-configure
 #     labnet DNS since 2026-11-13, but the resolv.conf task cures a DHCP
-#     hiccup, EL8 needs a modern Python for ansible-core, and the dnf
-#     priming keeps a boot-time DNS stall from killing the first metadata
-#     fetch (Curl error 6);
+#     hiccup, and the dnf priming keeps a boot-time DNS stall from killing
+#     the first metadata fetch (Curl error 6);
 #   - play 2 lays out the fapolicyd fixture the role and verify expect.
 # Privilege comes from the scenario's group_vars (ansible_become), because the
 # driver's SSH lands as a sudo user.
@@ -37,29 +36,24 @@
         exit 1
       changed_when: false
 
-    # The AlmaLinux cloud templates were first booted on the LAN, so they can
-    # carry a stale /etc/resolv.conf that EL9's cloud images never update
-    # (NM dns=none; cloud-init owns the file). Rewrite it from the lease.
+    # Safety net for stale /etc/resolv.conf on EL9 cloud clones (NM dns=none;
+    # cloud-init owns the file): prefer the DHCP-leased DNS server on the same
+    # /24 as the default gateway, which on labnet is not the gateway itself.
     - name: Point resolv.conf at the labnet DNS from DHCP
       ansible.builtin.raw: |
         gw=$(ip -4 route | awk '/default via/ {print $3; exit}')
         test -n "$gw"
+        net_prefix="${gw%.*}."
         dns=""
         for d in $(nmcli -t -f IP4.DNS device show eth0 | cut -d: -f2); do
-          [ "$d" = "$gw" ] && dns=$d
+          case "$d" in
+            "${net_prefix}"*) dns="$d"; break ;;
+          esac
         done
-        printf 'nameserver %s\n' "${dns:-$gw}" > /etc/resolv.conf
-      changed_when: true
-
-    # Current ansible-core refuses a target whose only Python is 3.6 (RHEL 8);
-    # raw needs no Python on the target, so install 3.11 before play 2 runs.
-    - name: Install Python 3.11 on EL8 hosts
-      ansible.builtin.raw: >-
-        /bin/sh -c "if grep -q ' release 8' /etc/redhat-release
-        && ! rpm -q --quiet python3.11;
-        then dnf -y -q install python3.11 && echo installed; fi"
-      register: el8_python
-      changed_when: "'installed' in el8_python.stdout"
+        if [ -n "$dns" ]; then
+          printf 'nameserver %s\n' "$dns" > /etc/resolv.conf
+        fi
+      changed_when: false
 
     - name: Prime DNS and dnf metadata
       ansible.builtin.raw: >-

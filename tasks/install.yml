@@ -24,7 +24,7 @@
 - name: Check apache can reach the local database sockets
   ansible.builtin.command:
     argv: [/usr/sbin/runuser, -u, apache, --, test, -x, "{{ item | dirname }}"]
-  loop: "{{ phpmyadmin_servers | selectattr('socket', 'defined') | map(attribute='socket') | unique }}"
+  loop: "{{ __phpmyadmin_socket_paths }}"
   register: __phpmyadmin_socket_access
   changed_when: false
   failed_when: false

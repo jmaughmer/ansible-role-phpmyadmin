@@ -53,11 +53,15 @@
         - ansible_facts['distribution'] != 'RedHat'
 
     - name: Enable CRB
-      ansible.builtin.command: "dnf config-manager --set-enabled {{ __phpmyadmin_crb_repo.default }}"
+      ansible.builtin.command: >-
+        dnf config-manager --set-enabled
+        {{ __phpmyadmin_crb_repo[ansible_facts['distribution']] | default(__phpmyadmin_crb_repo.default) }}
+      vars:
+        __crb_id: "{{ __phpmyadmin_crb_repo[ansible_facts['distribution']] | default(__phpmyadmin_crb_repo.default) }}"
       when:
         - phpmyadmin_epel_enable_crb | bool
         - ansible_facts['distribution'] != 'RedHat'
-        - __phpmyadmin_crb_repo.default not in (__phpmyadmin_repolist.stdout_lines | map('split') | map('first') | list)
+        - __crb_id not in (__phpmyadmin_repolist.stdout_lines | reject('match', '^\\s*$') | map('split') | map('first') | list)
       changed_when: true
 
 # ---------------------------------------------------------------------------

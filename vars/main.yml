@@ -13,8 +13,16 @@ __phpmyadmin_temp_dir: /var/lib/phpMyAdmin/temp
 # CodeReady Builder repository ids by distribution.
 __phpmyadmin_crb_repo:
   RedHat: "codeready-builder-for-rhel-{{ ansible_facts['distribution_major_version'] }}-{{ ansible_facts['architecture'] }}-rpms"
+  OracleLinux: "ol{{ ansible_facts['distribution_major_version'] }}_codeready_builder"
   default: crb
 
+# Sockets actually configured; empty or null socket entries are ignored.
+__phpmyadmin_socket_paths: >-
+  {{ phpmyadmin_servers | selectattr('socket', 'defined')
+     | map(attribute='socket') | reject('none') | map('string')
+     | reject('equalto', '') | unique | list }}
+
 __phpmyadmin_uses_tcp: >-
-  {{ phpmyadmin_servers | rejectattr('socket', 'defined')
-     | rejectattr('host', 'in', ['localhost']) | list | length > 0 }}
+  {{ (phpmyadmin_servers | rejectattr('socket', 'defined') | rejectattr('host', 'in', ['localhost']) | list | length > 0)
+     or (phpmyadmin_servers | selectattr('socket', 'defined') | selectattr('socket', 'in', [none, ''])
+         | rejectattr('host', 'in', ['localhost']) | list | length > 0) }}

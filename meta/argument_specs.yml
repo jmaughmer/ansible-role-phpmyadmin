@@ -1,0 +1,125 @@
+---
+argument_specs:
+  main:
+    short_description: Install and harden phpMyAdmin behind Apache on RHEL 9 and 10.
+    description:
+      - Install phpMyAdmin from EPEL, Satellite/Katello, custom repositories or
+        repositories already on the host, and configure it behind Apache with
+        SELinux and fapolicyd support.
+    options:
+      phpmyadmin_repo_source:
+        description: Where the phpMyAdmin package comes from.
+        type: str
+        default: epel
+        choices: [epel, satellite, custom, none]
+      phpmyadmin_epel_enable_crb:
+        description: Also enable CodeReady Builder / CRB when using EPEL.
+        type: bool
+        default: true
+      phpmyadmin_epel_gpg_key_url:
+        description: URL of the EPEL GPG key (RHEL only).
+        type: str
+      phpmyadmin_epel_release_url:
+        description: URL of the epel-release RPM (RHEL only).
+        type: str
+      phpmyadmin_satellite_repos:
+        description: Repository labels to enable with subscription-manager (source satellite).
+        type: list
+        elements: str
+        default: []
+      phpmyadmin_custom_repos:
+        description: yum_repository arguments for .repo files to write (source custom).
+        type: list
+        elements: dict
+        default: []
+      phpmyadmin_packages:
+        description: Packages to install.
+        type: list
+        elements: str
+        default: [phpMyAdmin]
+      phpmyadmin_servers:
+        description: Database server definitions.
+        type: list
+        elements: dict
+      phpmyadmin_db_ca_content:
+        description: CA certificate content for TCP servers, written to /etc/phpMyAdmin/db-ca.crt.
+        type: str
+        default: ""
+      phpmyadmin_db_ca_src:
+        description: Source file for the database CA certificate (mutually exclusive with content).
+        type: str
+        default: ""
+      phpmyadmin_blowfish_secret:
+        description: 32-character cookie secret. Empty generates one on the host.
+        type: str
+        default: ""
+      phpmyadmin_login_cookie_validity:
+        description: Idle logout timeout in seconds.
+        type: int
+        default: 900
+      phpmyadmin_allow_root:
+        description: Allow logging in as root.
+        type: bool
+        default: false
+      phpmyadmin_allow_no_password:
+        description: Allow accounts without a password.
+        type: bool
+        default: false
+      phpmyadmin_version_check:
+        description: Enable the version check.
+        type: bool
+        default: false
+      phpmyadmin_show_server_info:
+        description: Show server information.
+        type: bool
+        default: false
+      phpmyadmin_show_php_info:
+        description: Show the PHP info page.
+        type: bool
+        default: false
+      phpmyadmin_send_error_reports:
+        description: Whether phpMyAdmin sends error reports.
+        type: str
+        default: never
+        choices: [ask, always, never]
+      phpmyadmin_default_lang:
+        description: Default interface language.
+        type: str
+        default: en
+      phpmyadmin_extra_config:
+        description: Extra scalar $cfg settings.
+        type: dict
+        default: {}
+      phpmyadmin_url_paths:
+        description: URL paths phpMyAdmin is aliased under.
+        type: list
+        elements: str
+        default: ["/phpmyadmin", "/phpMyAdmin"]
+      phpmyadmin_allowed_networks:
+        description: Client networks allowed to reach phpMyAdmin.
+        type: list
+        elements: str
+      phpmyadmin_require_https:
+        description: Refuse requests that did not arrive over HTTPS.
+        type: bool
+        default: true
+      phpmyadmin_selinux_manage:
+        description: Manage SELinux contexts and booleans.
+        type: bool
+        default: true
+      phpmyadmin_selinux_booleans:
+        description: "Additional SELinux booleans as { name: bool }."
+        type: dict
+        default: {}
+      phpmyadmin_fapolicyd_manage:
+        description: Manage fapolicyd trust and rules.
+        type: bool
+        default: true
+      phpmyadmin_fapolicyd_trust_file:
+        description: Basename of the file written under /etc/fapolicyd/trust.d.
+        type: str
+        default: phpmyadmin
+      phpmyadmin_fapolicyd_allow_temp:
+        description: Write the rule allowing php-fpm to open compiled templates in the temp directory.
+        type: bool
+        default: true

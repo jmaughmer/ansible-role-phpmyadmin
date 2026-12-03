@@ -19,7 +19,7 @@ $cfg['Servers'][$i]['host'] = {{ q(server.host) }};
 {% if server.port is defined %}
 $cfg['Servers'][$i]['port'] = {{ q(server.port) }};
 {% endif %}
-{% if server.socket is defined %}
+{% if server.socket | default('', true) | length > 0 %}
 $cfg['Servers'][$i]['socket'] = {{ q(server.socket) }};
 {% endif %}
 $cfg['Servers'][$i]['auth_type'] = 'cookie';
@@ -52,5 +52,5 @@ $cfg['ShowGitRevision'] = false;
 $cfg['SendErrorReports'] = {{ q(phpmyadmin_send_error_reports) }};
 $cfg['DefaultLang'] = {{ q(phpmyadmin_default_lang) }};
 {% for key, value in phpmyadmin_extra_config | dictsort %}
-$cfg[{{ q(key) }}] = {{ (value | string | lower) if value is boolean else (value if value is number else q(value)) }};
+$cfg[{{ q(key) }}] = {{ 'null' if value is none else ((value | string | lower) if value is boolean else (value if value is number else q(value))) }};
 {% endfor %}

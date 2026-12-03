@@ -40,6 +40,7 @@
       - "{{ base }}index.php?route=/"
   register: login_post
   changed_when: false
+  no_log: true
 
 - name: Load the page again  # noqa: command-instead-of-module
   ansible.builtin.command:

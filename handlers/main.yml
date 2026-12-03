@@ -1,16 +1,40 @@
 ---
+- name: Validate httpd configuration for phpMyAdmin
+  ansible.builtin.command: httpd -t
+  changed_when: false
+  listen: Reload httpd for phpMyAdmin
+
+- name: Check if httpd is active
+  ansible.builtin.command: systemctl is-active --quiet httpd
+  register: __phpmyadmin_httpd_active
+  changed_when: false
+  failed_when: false
+  listen: Reload httpd for phpMyAdmin
+
 - name: Reload httpd for phpMyAdmin
   ansible.builtin.systemd_service:
     name: httpd
     state: reloaded
+  when: __phpmyadmin_httpd_active.rc == 0
 
+# fapolicyd compiles rules.d on start, so there is nothing to do while stopped;
+# when it is active, real errors must fail loudly instead of being swallowed.
 - name: Reload fapolicyd rules
-  ansible.builtin.command: fagenrules --load
+  ansible.builtin.shell: |
+    set -o pipefail
+    if systemctl is-active --quiet fapolicyd; then
+      fagenrules --load
+    fi
+  args:
+    executable: /bin/bash
   changed_when: true
-  # fapolicyd compiles rules.d on start, so there is nothing to do while stopped.
-  failed_when: false
 
 - name: Update fapolicyd trust
-  ansible.builtin.command: fapolicyd-cli --update
+  ansible.builtin.shell: |
+    set -o pipefail
+    if systemctl is-active --quiet fapolicyd; then
+      fapolicyd-cli --update
+    fi
+  args:
+    executable: /bin/bash
   changed_when: true
-  failed_when: false
