@@ -136,7 +136,7 @@ Tags: `phpmyadmin`, `phpmyadmin_assert`, `phpmyadmin_repo`, `phpmyadmin_install`
 
 Tests run on the Proxmox test lab. `molecule test` converges two real KVM VMs cloned from the
 lab's fleet onto its isolated labnet network — EL9 and EL10 side by side, SELinux enforcing and
-firewalld running — applying the MariaDB and Apache roles alongside phpMyAdmin, exactly as a
+firewalld managed when present — applying the MariaDB and Apache roles alongside phpMyAdmin, exactly as a
 production deployment does, so the SELinux, firewalld and fapolicyd paths run for real. After
 idempotence, `verify.yml` checks the deployment end to end, including a real login through the
 web UI. The sequence is destroy → syntax → create → prepare → converge → idempotence → verify →

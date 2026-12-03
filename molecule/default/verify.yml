@@ -41,7 +41,10 @@
         url: "{{ base }}{{ item }}"
         validate_certs: false
         status_code: 403
-      loop: [setup/, libraries/, templates/, vendor/, sql/, src/, tmp/]
+      # No tmp/ here: the distro phpMyAdmin packages ship no docroot tmp
+      # directory (TempDir points at /var/lib/phpmyadmin/tmp), so /tmp/ is a
+      # plain 404 rather than a refused listing.
+      loop: [setup/, libraries/, templates/, vendor/, sql/, src/]
 
     - name: Stat config, blowfish secret and state directories
       ansible.builtin.stat:
