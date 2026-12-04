@@ -50,7 +50,7 @@
       ansible.builtin.uri:
         url: "{{ base }}{{ item.0 }}"
         validate_certs: false
-        status_code: "{{ [403] if item.1.stat.exists else [403, 404] }}"
+        status_code: "{{ [403] if item.1.exists else [403, 404] }}"
       loop: "{{ [ 'setup/', 'libraries/', 'templates/', 'vendor/', 'sql/', 'src/' ]
                 | zip(pma_dirs.results | map(attribute='stat')) | list }}"
       loop_control:
