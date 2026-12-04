@@ -19,3 +19,4 @@
 - Molecule bring-up: `prepare.yml` selects the DHCP DNS on the default route's subnet instead of pinning `/etc/resolv.conf` to the retired `.1` gateway; the contradictory EL8 testing instructions were removed.
 - `tasks/repo.yml` parses `dnf repolist` robustly (no crash on empty lines) and the task tags in `tasks/main.yml` are consistent; the README tag list matches.
 - The password argument in `tasks/login.yml` is masked (`no_log`), and `verify.yml` covers the gaps flagged in review (blowfish secret mode, config file modes, vhost behaviour).
+- Molecule verify tolerates internal docroot directories the distro package no longer ships (a plain 404 where the directory is absent, 403 where it is refused) and reads the state directories' SELinux labels with `stat -c %C`, which works where `stat.selinux` is absent.
