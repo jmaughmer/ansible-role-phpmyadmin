@@ -36,15 +36,25 @@
         loop_var: attempt
         label: "{{ attempt.jar }}"
 
+    # Package layouts shift between releases (current builds have no tmp/ or
+    # src/ under the docroot), so check what the installed package actually
+    # ships: refuse with 403 where the directory exists, accept a plain 404
+    # where it does not — the vhost denies everything either way.
+    - name: Check which phpMyAdmin internal directories exist
+      ansible.builtin.stat:
+        path: "/usr/share/phpMyAdmin/{{ item | regex_replace('/$', '') }}"
+      loop: [setup/, libraries/, templates/, vendor/, sql/, src/]
+      register: pma_dirs
+
     - name: Internal directories are refused
       ansible.builtin.uri:
-        url: "{{ base }}{{ item }}"
+        url: "{{ base }}{{ item.0 }}"
         validate_certs: false
-        status_code: 403
-      # No tmp/ here: the distro phpMyAdmin packages ship no docroot tmp
-      # directory (TempDir points at /var/lib/phpmyadmin/tmp), so /tmp/ is a
-      # plain 404 rather than a refused listing.
-      loop: [setup/, libraries/, templates/, vendor/, sql/, src/]
+        status_code: "{{ [403] if item.1.stat.exists else [403, 404] }}"
+      loop: "{{ [ 'setup/', 'libraries/', 'templates/', 'vendor/', 'sql/', 'src/' ]
+                | zip(pma_dirs.results | map(attribute='stat')) | list }}"
+      loop_control:
+        label: "{{ item.0 }}"
 
     - name: Stat config, blowfish secret and state directories
       ansible.builtin.stat:
