@@ -67,7 +67,7 @@
         - /var/lib/phpMyAdmin/save
       register: pma_stats
 
-    - name: Assert permissions, ownership and SELinux types
+    - name: Assert permissions and ownership
       ansible.builtin.assert:
         that:
           - pma_stats.results[0].stat.mode == '0640'
@@ -76,12 +76,16 @@
           - pma_stats.results[1].stat.mode == '0400'
           - pma_stats.results[1].stat.pw_name == 'root'
           - pma_stats.results[1].stat.gr_name == 'root'
-          - pma_stats.results[2].stat.selinux.type == 'httpd_sys_rw_content_t'
-          - pma_stats.results[3].stat.selinux.type == 'httpd_sys_rw_content_t'
-          - pma_stats.results[4].stat.selinux.type == 'httpd_sys_rw_content_t'
         fail_msg: >-
-          config.inc.php must be 0640 root:apache, .blowfish_secret 0400 root:root, and
-          temp/upload/save must be labelled httpd_sys_rw_content_t.
+          config.inc.php must be 0640 root:apache and .blowfish_secret 0400 root:root.
+
+    - name: Read the SELinux labels of the state directories
+      ansible.builtin.command: stat -c %C /var/lib/phpMyAdmin/{{ item }}
+      loop: [temp, upload, save]
+      register: pma_labels
+      changed_when: false
+      # stat.selinux is absent on the lab templates, so ask the tool directly.
+      failed_when: pma_labels.rc != 0 or 'httpd_sys_rw_content_t' not in pma_labels.stdout
 
     - name: Read the fapolicyd files
       ansible.builtin.slurp:
